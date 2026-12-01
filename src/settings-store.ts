@@ -49,6 +49,8 @@ export interface BarkSettings {
   events: BarkEventSettings
   /** Include the AI's last reply as summarizer material. */
   includeAssistantText: boolean
+  /** Ask the model for the title too (opt-in); otherwise the workspace name is used. */
+  generateTitle: boolean
   /** Title budget in user-perceived characters. */
   titleMaxChars: number
   /** Body budget in user-perceived characters. */
@@ -86,6 +88,8 @@ export interface Config {
   events: Volatile<BarkEventSettings>
   /** Include the AI's last reply as summarizer material. */
   includeAssistantText: Volatile<boolean>
+  /** Ask the model for the title too (opt-in); otherwise the workspace name is used. */
+  generateTitle: Volatile<boolean>
   /** Title budget in user-perceived characters. */
   titleMaxChars: Volatile<number>
   /** Body budget in user-perceived characters. */
@@ -110,6 +114,7 @@ export const DEFAULT_SETTINGS: BarkSettings = {
     planReview: false,
   },
   includeAssistantText: true,
+  generateTitle: false,
   titleMaxChars: DEFAULT_TITLE_MAX_CHARS,
   contentMaxChars: DEFAULT_CONTENT_MAX_CHARS,
   group: 'DeepSeek Harness',
@@ -135,6 +140,7 @@ export const Config = z.object({
     planReview: z.boolean().default(false),
   }).volatile(),
   includeAssistantText: z.boolean().default(true).volatile(),
+  generateTitle: z.boolean().default(false).volatile(),
   titleMaxChars: z.number().step(1).min(MIN_CHAR_BUDGET).max(TITLE_MAX_CHARS_LIMIT).default(DEFAULT_TITLE_MAX_CHARS).volatile(),
   contentMaxChars: z.number().step(1).min(MIN_CHAR_BUDGET).max(CONTENT_MAX_CHARS_LIMIT).default(DEFAULT_CONTENT_MAX_CHARS).volatile(),
   group: z.string().default('DeepSeek Harness').volatile(),
@@ -162,6 +168,7 @@ export function readBarkSettings(config: Config): BarkSettings {
     barkUrl: config.barkUrl.get(),
     events: { ...DEFAULT_SETTINGS.events, ...config.events.get() },
     includeAssistantText: config.includeAssistantText.get(),
+    generateTitle: config.generateTitle.get(),
     titleMaxChars: clampCharLimit(config.titleMaxChars.get(), TITLE_MAX_CHARS_LIMIT),
     contentMaxChars: clampCharLimit(config.contentMaxChars.get(), CONTENT_MAX_CHARS_LIMIT),
     group: config.group.get(),

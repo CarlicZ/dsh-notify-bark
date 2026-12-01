@@ -46,6 +46,8 @@ export interface BarkSettings {
     events: BarkEventSettings;
     /** Include the AI's last reply as summarizer material. */
     includeAssistantText: boolean;
+    /** Ask the model for the title too (opt-in); otherwise the workspace name is used. */
+    generateTitle: boolean;
     /** Title budget in user-perceived characters. */
     titleMaxChars: number;
     /** Body budget in user-perceived characters. */
@@ -77,6 +79,8 @@ export interface Config {
     events: Volatile<BarkEventSettings>;
     /** Include the AI's last reply as summarizer material. */
     includeAssistantText: Volatile<boolean>;
+    /** Ask the model for the title too (opt-in); otherwise the workspace name is used. */
+    generateTitle: Volatile<boolean>;
     /** Title budget in user-perceived characters. */
     titleMaxChars: Volatile<number>;
     /** Body budget in user-perceived characters. */
@@ -116,6 +120,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
         planReview: z<boolean, boolean, "defined">;
     }>>>, "volatile">;
     includeAssistantText: z<boolean, boolean, "volatile-defined">;
+    generateTitle: z<boolean, boolean, "volatile-defined">;
     titleMaxChars: z<number, number, "volatile-defined">;
     contentMaxChars: z<number, number, "volatile-defined">;
     group: z<string, string, "volatile-defined">;
@@ -144,6 +149,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
         planReview: z<boolean, boolean, "defined">;
     }>>>, "volatile">;
     includeAssistantText: z<boolean, boolean, "volatile-defined">;
+    generateTitle: z<boolean, boolean, "volatile-defined">;
     titleMaxChars: z<number, number, "volatile-defined">;
     contentMaxChars: z<number, number, "volatile-defined">;
     group: z<string, string, "volatile-defined">;

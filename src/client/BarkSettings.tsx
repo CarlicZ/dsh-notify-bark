@@ -230,6 +230,20 @@ export function BarkSettingsSection(props: BarkSettingsSectionProps): ReactEleme
           <span className={styles.checkLabel}>{t('includeAssistant')}</span>
         </label>
         <p className={styles.hint}>{t('includeAssistantHint')}</p>
+        <label className={styles.check}>
+          <input
+            type="checkbox"
+            aria-label={t('generateTitle')}
+            checked={settings.generateTitle}
+            onChange={(event) => {
+              const next = event.target.checked
+              setLastSaveArea('content')
+              void controller.save({ generateTitle: next })
+            }}
+          />
+          <span className={styles.checkLabel}>{t('generateTitle')}</span>
+        </label>
+        <p className={styles.hint}>{t('generateTitleHint')}</p>
         <div className={styles.row}>
           <span className={styles.label}>{t('titleMaxChars')}</span>
           <input

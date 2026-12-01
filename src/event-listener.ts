@@ -32,7 +32,7 @@ import {
   summaryMaterial,
   type NotificationIntent,
 } from './notification.ts'
-import { summarizeContent, SUMMARY_TIMEOUT_MS } from './summarize.ts'
+import { summarizeNotification, SUMMARY_TIMEOUT_MS } from './summarize.ts'
 import { readWorkspaceBarkEnv, workspaceDirectoryOf } from './workspace-env.ts'
 
 /** Workspace title for a session: last path segment of its cwd, else its id. */
@@ -259,14 +259,15 @@ export function createEventListener(ctx: Context, getSettings: () => BarkSetting
       const materialIntent: NotificationIntent = callArguments === undefined
         ? intent
         : { ...intent, toolArguments: callArguments }
-      const summary = await summarizeContent(ctx, {
+      const summary = await summarizeNotification(ctx, {
         material: summaryMaterial({ intent: materialIntent, settings, assistantText, workspaceName }),
-        limit: settings.contentMaxChars,
+        contentLimit: settings.contentMaxChars,
+        ...settings.generateTitle ? { titleLimit: settings.titleMaxChars } : {},
       }, signal)
       if (signal.aborted) return
       const payload: BarkPayload = {
-        title: notificationTitle(workspaceName, settings),
-        body: contentFromSummary(summary, intent, settings, assistantText),
+        title: notificationTitle(workspaceName, settings, summary?.title),
+        body: contentFromSummary(summary?.content, intent, settings, assistantText),
         group: env.group ?? settings.group,
         level: EVENT_META[intent.flag].level,
         ...env.icon === undefined ? {} : { icon: env.icon },

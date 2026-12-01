@@ -140,6 +140,7 @@ async function bootLiveHost(initialOverrides = {}) {
     barkUrl: 'https://api.day.app/testkey',
     events: { ...DEFAULT_SETTINGS.events },
     includeAssistantText: true,
+    generateTitle: false,
     titleMaxChars: 20,
     contentMaxChars: 50,
     group: 'DeepSeek Harness-ZQ0621',
@@ -150,6 +151,7 @@ async function bootLiveHost(initialOverrides = {}) {
     barkUrl: { get: () => values.barkUrl },
     events: { get: () => values.events },
     includeAssistantText: { get: () => values.includeAssistantText },
+    generateTitle: { get: () => values.generateTitle },
     titleMaxChars: { get: () => values.titleMaxChars },
     contentMaxChars: { get: () => values.contentMaxChars },
     group: { get: () => values.group },
@@ -469,4 +471,32 @@ test('concurrent saves serialize cleanly and updated contentMaxChars takes effec
   } finally {
     globalThis.fetch = originalFetch
   }
+})
+
+
+test('generateTitle checkbox saves the opt-in toggle', async () => {
+  const { exports, resetMount, renderSection } = loadClientBundle()
+  const host = await bootLiveHost({ generateTitle: false })
+  const controller = new exports.BarkSectionController(host.namespace, Promise.resolve())
+  await controller.load()
+
+  const props = () => ({
+    t: (key) => key,
+    controller,
+    useSnapshot: (selector) => selector(controller.store.getSnapshot()),
+  })
+
+  resetMount()
+  let tree = renderSection(props())
+  const input = findInputByAriaLabel(tree, 'generateTitle')
+  assert.equal(input.props.type, 'checkbox')
+  assert.equal(input.props.checked, false)
+
+  input.props.onChange({ target: { checked: true } })
+  tree = renderSection(props())
+  assert.equal(findInputByAriaLabel(tree, 'generateTitle').props.checked, true)
+
+  await new Promise((resolve) => setTimeout(resolve, 40))
+  assert.equal(host.values.generateTitle, true)
+  assert.ok(host.namespace.setCalls.some((call) => call.generateTitle === true))
 })

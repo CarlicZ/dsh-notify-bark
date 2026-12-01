@@ -13,6 +13,7 @@ const SETTINGS = {
     maxTokens: true, interrupted: true, question: true, approval: true, planReview: false,
   },
   includeAssistantText: true,
+  generateTitle: false,
   titleMaxChars: 20,
   contentMaxChars: 50,
   group: 'DeepSeek Harness',
@@ -99,6 +100,8 @@ test('settings section renders the two character budgets and the .env hint', asy
     useSnapshot: (selector) => selector(injected.hooks.snapshot.getSnapshot()),
   }))
 
+  assert.ok(html.includes('generateTitle'))
+  assert.ok(html.includes('generateTitleHint'))
   assert.ok(html.includes('titleMaxChars'))
   assert.ok(html.includes('contentMaxChars'))
   assert.ok(html.includes('limitHint'))

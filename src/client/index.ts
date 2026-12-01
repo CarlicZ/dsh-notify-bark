@@ -129,6 +129,7 @@ export class BarkSectionController {
         if (patch.enabled !== undefined) next.enabled = patch.enabled
         if (patch.events !== undefined) next.events = { ...next.events, ...patch.events }
         if (patch.includeAssistantText !== undefined) next.includeAssistantText = patch.includeAssistantText
+        if (patch.generateTitle !== undefined) next.generateTitle = patch.generateTitle
         if (patch.titleMaxChars !== undefined) next.titleMaxChars = patch.titleMaxChars
         if (patch.contentMaxChars !== undefined) next.contentMaxChars = patch.contentMaxChars
         if (patch.group !== undefined) next.group = patch.group

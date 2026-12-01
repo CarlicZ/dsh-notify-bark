@@ -42,6 +42,16 @@ test('notificationTitle uses the workspace name and the default 20-character bud
   assert.equal(notificationTitle('project', { ...SETTINGS, titleMaxChars: 3 }), 'pr…')
 })
 
+test('notificationTitle uses a model title only when generateTitle is on', () => {
+  const on = { ...SETTINGS, generateTitle: true }
+  assert.equal(notificationTitle('workspace', on, '修复 Bark 设置页'), '修复 Bark 设置页')
+  assert.equal(notificationTitle('workspace', SETTINGS, '修复 Bark 设置页'), 'workspace')
+  assert.equal(notificationTitle('workspace', on, undefined), 'workspace')
+  assert.equal(notificationTitle('workspace', on, ''), 'workspace')
+  const clipped = notificationTitle('workspace', on, '模'.repeat(30))
+  assert.equal([...clipped].length, 20)
+})
+
 test('summaryMaterial stays structured and omits disabled assistant replies', () => {
   const intent = {
     flag: 'approval',

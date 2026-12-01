@@ -44,15 +44,16 @@ This repository is a maintained fork of [pc439527/dsh-notify-bark](https://githu
 
 | Field | Default | Meaning |
 | --- | :-: | --- |
-| Title budget (`titleMaxChars`) | 20 | Title is the workspace name, fitted to this many user-perceived characters. |
+| Title budget (`titleMaxChars`) | 20 | Fits the title (workspace name, or the model title when enabled) to this many user-perceived characters. |
+| Model-generated title (`generateTitle`) | Off | When checked, the same model call also writes the title; when off, the workspace name is used. |
 | Body budget (`contentMaxChars`) | 50 | Body is written by the model, then hard-fitted to this budget. |
 | Include the AI's last reply | On | Exposes the newest assistant reply to the summarizer as material; it is not appended verbatim. |
 | Default Bark group | `DeepSeek Harness` | Used when the workspace `.env` sets no group. |
 
 Every push is composed as:
 
-- **Title** — the workspace name (last path segment of the session's cwd, else the session id), clipped to `titleMaxChars`. It stays deterministic so a short body still identifies the project.
-- **Body** — one one-shot model call through `ctx.llm` using the Host's **current default model** (`ctx.agentDefaultModel.currentSelection()`): no model picker, no session history, no extra Agent. The call uses the route's lowest reasoning effort, an 8-second deadline, and a small token cap so the push stays fast and cheap.
+- **Title** — by default the workspace name (last path segment of the session's cwd, else the session id), clipped to `titleMaxChars`. With **Model-generated title** checked, the model writes the title instead (same budget, falling back to the workspace name when it returns nothing).
+- **Body** — one one-shot model call through `ctx.llm` using the Host's **current default model** (`ctx.agentDefaultModel.currentSelection()`): no model picker, no session history, no extra Agent. The call uses the route's lowest reasoning effort, an 8-second deadline, and a small token cap so the push stays fast and cheap; when the title toggle is on the same call returns `{title, content}` as JSON.
 - **Fallback** — when the model is unavailable, times out, returns an error, or returns empty text, the body falls back to `headline：detail` (still fitted to the budget). A notification is never dropped because summarization failed.
 
 Model output is normalized to a single line (code fences, labels such as `正文：`, and wrapping quotes removed) and measured in grapheme clusters, so one CJK character, one Latin letter, and one emoji each count as one "字".

@@ -25,6 +25,7 @@ test('defaults ship with the documented event toggles and budgets', () => {
   assert.equal(DEFAULT_SETTINGS.events.approval, true)
   assert.equal(DEFAULT_SETTINGS.events.planReview, false)
   assert.equal(DEFAULT_SETTINGS.includeAssistantText, true)
+  assert.equal(DEFAULT_SETTINGS.generateTitle, false)
   assert.equal(DEFAULT_SETTINGS.titleMaxChars, 20)
   assert.equal(DEFAULT_SETTINGS.contentMaxChars, 50)
   assert.equal(DEFAULT_SETTINGS.group, 'DeepSeek Harness')
@@ -96,6 +97,7 @@ test('Config marks the endpoint secret and every editable field volatile', () =>
   assert.equal(metaOf('barkUrl').volatile, true)
   assert.equal(metaOf('enabled').volatile, true)
   assert.equal(metaOf('events').volatile, true)
+  assert.equal(metaOf('generateTitle').volatile, true)
   assert.equal(metaOf('titleMaxChars').volatile, true)
   assert.equal(metaOf('contentMaxChars').volatile, true)
   assert.equal(metaOf('group').volatile, true)
@@ -108,6 +110,7 @@ test('readBarkSettings unwraps volatile references and defaults missing event ke
     barkUrl: { get: () => 'https://api.day.app/key' },
     events: { get: () => events },
     includeAssistantText: { get: () => false },
+    generateTitle: { get: () => true },
     titleMaxChars: { get: () => 12 },
     contentMaxChars: { get: () => 40 },
     group: { get: () => 'G' },
@@ -117,6 +120,7 @@ test('readBarkSettings unwraps volatile references and defaults missing event ke
   assert.equal(read.barkUrl, 'https://api.day.app/key')
   assert.equal(read.events.aborted, true)
   assert.equal(read.includeAssistantText, false)
+  assert.equal(read.generateTitle, true)
   assert.equal(read.titleMaxChars, 12)
   assert.equal(read.contentMaxChars, 40)
   assert.equal(read.group, 'G')
@@ -136,6 +140,7 @@ test('Config parse hands apply stable volatile references', () => {
   assert.equal(typeof parsed.enabled.get, 'function')
   assert.equal(typeof parsed.events.get, 'function')
   assert.equal(typeof parsed.barkUrl.get, 'function')
+  assert.equal(typeof parsed.generateTitle.get, 'function')
   assert.equal(typeof parsed.titleMaxChars.get, 'function')
   assert.equal(typeof parsed.contentMaxChars.get, 'function')
   assert.equal(parsed.barkUrl.get(), 'https://api.day.app/abc')
@@ -145,4 +150,5 @@ test('Config parse hands apply stable volatile references', () => {
   assert.equal(read.events.aborted, true)
   assert.equal(read.titleMaxChars, 20)
   assert.equal(read.contentMaxChars, 50)
+  assert.equal(read.generateTitle, false)
 })

@@ -54,6 +54,7 @@ export class BarkSettingsRemote extends TypertRemoteService {
         enabled: settings.enabled,
         events: settings.events,
         includeAssistantText: settings.includeAssistantText,
+        generateTitle: settings.generateTitle,
         titleMaxChars: settings.titleMaxChars,
         contentMaxChars: settings.contentMaxChars,
         group: settings.group,

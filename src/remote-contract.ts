@@ -80,13 +80,14 @@ export function validateSetPatch(patch: unknown): { message?: string; patch?: Ba
     'barkUrl',
     'events',
     'includeAssistantText',
+    'generateTitle',
     'titleMaxChars',
     'contentMaxChars',
     'group',
   ])
   for (const [key, value] of Object.entries(record)) {
     if (!allowed.has(key)) return { message: `set: unknown field ${key}` }
-    if (key === 'enabled' || key === 'includeAssistantText') {
+    if (key === 'enabled' || key === 'includeAssistantText' || key === 'generateTitle') {
       if (typeof value !== 'boolean') return { message: `set: ${key} must be a boolean` }
     } else if (key === 'titleMaxChars' || key === 'contentMaxChars') {
       if (typeof value !== 'number' || !Number.isFinite(value)) return { message: `set: ${key} must be a number` }

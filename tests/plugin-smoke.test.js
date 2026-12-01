@@ -24,6 +24,7 @@ function liveConfig(overrides = {}) {
     barkUrl: 'https://api.day.app/testkey/',
     events: { ...DEFAULT_SETTINGS.events },
     includeAssistantText: true,
+    generateTitle: false,
     titleMaxChars: 20,
     contentMaxChars: 50,
     group: 'DeepSeek Harness',
@@ -34,6 +35,7 @@ function liveConfig(overrides = {}) {
     barkUrl: { get: () => values.barkUrl },
     events: { get: () => values.events },
     includeAssistantText: { get: () => values.includeAssistantText },
+    generateTitle: { get: () => values.generateTitle },
     titleMaxChars: { get: () => values.titleMaxChars },
     contentMaxChars: { get: () => values.contentMaxChars },
     group: { get: () => values.group },
@@ -105,17 +107,19 @@ test('barkNotify.get() answers the masked status and never echoes the URL', asyn
   assert.equal(got.status.masked.endsWith('tkey'), true)
   assert.equal('barkUrl' in got.settings, false)
   assert.equal(got.settings.events.completed, DEFAULT_SETTINGS.events.completed)
+  assert.equal(got.settings.generateTitle, false)
   assert.equal(got.settings.titleMaxChars, 20)
   assert.equal(got.settings.contentMaxChars, 50)
 })
 
 test('barkNotify.set() persists normalized patches with the entry revision and rejects bad ones', async () => {
   const boot = await bootHost(liveConfig().live, settingsStub())
-  const okSet = await boot.remote.set({ enabled: false, events: { ...DEFAULT_SETTINGS.events, aborted: true } })
+  const okSet = await boot.remote.set({ enabled: false, generateTitle: true, events: { ...DEFAULT_SETTINGS.events, aborted: true } })
   assert.deepEqual(okSet, { saved: true })
   assert.equal(boot.settings.writes[0].ns, 'bark-notify')
   assert.equal(boot.settings.writes[0].revision, 7)
   assert.equal(boot.settings.writes[0].patch.enabled, false)
+  assert.equal(boot.settings.writes[0].patch.generateTitle, true)
 
   const normalized = await boot.remote.set({ barkUrl: '  https://api.day.app/newkey// ' })
   assert.deepEqual(normalized, { saved: true })
@@ -211,6 +215,21 @@ test('session/event listener pushes with the workspace title, level, and cached 
   assert.ok(body.body.includes('✅ 任务完成'))
   assert.ok(body.body.includes('done and dusted'))
   assert.ok([...body.body].length <= 50)
+})
+
+test('generateTitle falls back to the workspace title when no model is composed', async () => {
+  let captured = null
+  globalThis.fetch = async (url, init) => {
+    captured = { url, init }
+    return new Response('{"code":200}', { status: 200 })
+  }
+  const boot = await bootHost(liveConfig({ generateTitle: true }).live, settingsStub())
+  const session = { id: 's3', header: { cwd: '/work/title-fallback' } }
+  boot.listener(session, { type: 'turn/end', seq: 5, time: Date.now(), data: { turn: 1, reason: { kind: 'completed' } } })
+  await new Promise((resolve) => setTimeout(resolve, 80))
+  assert.ok(captured, 'a bark push should have been sent')
+  const body = JSON.parse(captured.init.body)
+  assert.equal(body.title, 'title-fallback')
 })
 
 test('workspace .env overrides the Bark icon and group per session', async () => {
