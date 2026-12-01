@@ -14,8 +14,11 @@
 import type { RemoteResult, TypertCodec, TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
 import {
   CONTENT_MAX_CHARS_LIMIT,
+  DEFAULT_SETTINGS,
+  MIN_CHAR_BUDGET,
   TITLE_MAX_CHARS_LIMIT,
-  clampCharLimit,
+  sanitizeBarkUrl,
+  type BarkEventSettings,
   type BarkSettings as Settings,
 } from './settings-store.ts'
 
@@ -64,7 +67,7 @@ export interface BarkTestResult {
  * set business parameter: the settings patch to persist. barkUrl is optional
  * and carries a NEW value only — the section never restates the stored secret.
  */
-export type BarkSetPatch = Partial<Omit<Settings, 'barkUrl'>> & { barkUrl?: string }
+export type BarkSetPatch = Partial<Omit<Settings, 'events'>> & { events?: Partial<BarkEventSettings> }
 
 /** Guard a set patch against unknown fields and wrong scalar types. */
 export function validateSetPatch(patch: unknown): { message?: string; patch?: BarkSetPatch } {
@@ -87,32 +90,36 @@ export function validateSetPatch(patch: unknown): { message?: string; patch?: Ba
       if (typeof value !== 'boolean') return { message: `set: ${key} must be a boolean` }
     } else if (key === 'titleMaxChars' || key === 'contentMaxChars') {
       if (typeof value !== 'number' || !Number.isFinite(value)) return { message: `set: ${key} must be a number` }
+      const max = key === 'titleMaxChars' ? TITLE_MAX_CHARS_LIMIT : CONTENT_MAX_CHARS_LIMIT
+      if (!Number.isInteger(value) || value < MIN_CHAR_BUDGET || value > max) {
+        return { message: `set: ${key} must be an integer between ${MIN_CHAR_BUDGET} and ${max}` }
+      }
     } else if (key === 'barkUrl' || key === 'group') {
       if (typeof value !== 'string') return { message: `set: ${key} must be a string` }
     } else if (key === 'events') {
       if (typeof value !== 'object' || value === null || Array.isArray(value)) {
         return { message: 'set: events must be an object' }
       }
+      for (const [event, enabled] of Object.entries(value)) {
+        if (!Object.hasOwn(DEFAULT_SETTINGS.events, event)) return { message: 'set: events contains an unknown event' }
+        if (typeof enabled !== 'boolean') return { message: `set: events.${event} must be a boolean` }
+      }
     }
   }
-  const trimmed = record.barkUrl !== undefined ? sanitizeBarkUrl(String(record.barkUrl)) : undefined
   const next = { ...record }
-  if (trimmed !== undefined) {
-    if (trimmed.length > 0) next.barkUrl = trimmed
-    else Reflect.deleteProperty(next, 'barkUrl')
-  }
-  if (typeof record.titleMaxChars === 'number') {
-    next.titleMaxChars = clampCharLimit(record.titleMaxChars, TITLE_MAX_CHARS_LIMIT)
-  }
-  if (typeof record.contentMaxChars === 'number') {
-    next.contentMaxChars = clampCharLimit(record.contentMaxChars, CONTENT_MAX_CHARS_LIMIT)
+  if (typeof record.barkUrl === 'string') {
+    const raw = record.barkUrl
+    const normalized = sanitizeBarkUrl(raw)
+    if (raw.trim().length === 0) {
+      // Explicitly blank means "leave the stored secret untouched".
+      Reflect.deleteProperty(next, 'barkUrl')
+    } else if (normalized.length === 0) {
+      return { message: 'set: barkUrl must be a valid http(s) URL (paste the base endpoint only, not a curl command)' }
+    } else {
+      next.barkUrl = normalized
+    }
   }
   return { patch: next as BarkSetPatch }
-}
-
-/** Endpoint normalization used by validation. */
-function sanitizeBarkUrl(input: string): string {
-  return input.trim().replace(/\/+$/, '')
 }
 
 /** Re-exported so the Host service normalizes with the same helper. */

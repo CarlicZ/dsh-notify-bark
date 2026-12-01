@@ -34,12 +34,23 @@ test('validateSetPatch keeps known fields and rejects unknown ones', () => {
   assert.equal(good.patch.contentMaxChars, 80)
 })
 
-test('validateSetPatch clamps character budgets into their accepted ranges', () => {
-  assert.equal(validateSetPatch({ titleMaxChars: 0 }).patch.titleMaxChars, 1)
-  assert.equal(validateSetPatch({ titleMaxChars: 999 }).patch.titleMaxChars, 80)
-  assert.equal(validateSetPatch({ contentMaxChars: 0 }).patch.contentMaxChars, 1)
-  assert.equal(validateSetPatch({ contentMaxChars: 9999 }).patch.contentMaxChars, 500)
-  assert.equal(validateSetPatch({ titleMaxChars: 19.6 }).patch.titleMaxChars, 20)
+test('validateSetPatch enforces integer character budgets inside their ranges', () => {
+  assert.ok(validateSetPatch({ titleMaxChars: 0 }).message.includes('integer between 1 and 80'))
+  assert.ok(validateSetPatch({ titleMaxChars: 81 }).message.includes('integer between 1 and 80'))
+  assert.ok(validateSetPatch({ titleMaxChars: 19.6 }).message.includes('integer between 1 and 80'))
+  assert.ok(validateSetPatch({ contentMaxChars: 0 }).message.includes('integer between 1 and 500'))
+  assert.ok(validateSetPatch({ contentMaxChars: 501 }).message.includes('integer between 1 and 500'))
+  assert.ok(validateSetPatch({ contentMaxChars: 12.5 }).message.includes('integer between 1 and 500'))
+  assert.equal(validateSetPatch({ titleMaxChars: 1 }).patch.titleMaxChars, 1)
+  assert.equal(validateSetPatch({ titleMaxChars: 80 }).patch.titleMaxChars, 80)
+  assert.equal(validateSetPatch({ contentMaxChars: 1 }).patch.contentMaxChars, 1)
+  assert.equal(validateSetPatch({ contentMaxChars: 500 }).patch.contentMaxChars, 500)
+})
+
+test('validateSetPatch accepts partial event settings and rejects invalid nested fields', () => {
+  assert.deepEqual(validateSetPatch({ events: { aborted: true } }).patch, { events: { aborted: true } })
+  assert.match(validateSetPatch({ events: { completed: 'false' } }).message, /events\.completed must be a boolean/)
+  assert.match(validateSetPatch({ events: { toString: true } }).message, /unknown event/)
 })
 
 test('validateSetPatch normalizes the endpoint and drops blank values', () => {
@@ -47,4 +58,13 @@ test('validateSetPatch normalizes the endpoint and drops blank values', () => {
   assert.equal(set.patch.barkUrl, 'https://api.day.app/newkey')
   // A blank url is dropped so it cannot wipe a stored endpoint silently.
   assert.equal('barkUrl' in validateSetPatch({ barkUrl: '   ' }).patch, false)
+})
+
+test('validateSetPatch accepts a pasted curl example but rejects non-URL text', () => {
+  const pasted = validateSetPatch({ barkUrl: "curl -X GET 'https://api.day.app/abc123/title/body?group=example&ttl=600'" })
+  assert.equal(pasted.message, undefined)
+  assert.equal(pasted.patch.barkUrl, 'https://api.day.app/abc123')
+  const bad = validateSetPatch({ barkUrl: 'curl -X GET https://… (this is documentation)' })
+  assert.ok(bad.message.includes('valid http(s) URL'))
+  assert.equal(bad.patch, undefined)
 })

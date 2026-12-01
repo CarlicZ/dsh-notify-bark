@@ -2,11 +2,13 @@
 
 [![awesome · DSH plugin](https://awesome-dsh-plugin.com/badge.svg)](https://awesome-dsh-plugin.com)
 
-> **License:** MIT · **Requires:** Node ^22.19 · **DSH:** 0.2.1-rc.2（`dsh-client-store` / Typert Remote 时代） · **Platform:** DSH Host + Web 设置页
+> **License:** MIT · **Requires:** Node ^22.19 · **DSH:** 0.2.2-rc.1+（内联 client 模块表时代；已在 0.2.2-rc.5 测试） · **Platform:** DSH Host + Web 设置页
 
 **[English](README.md) · [简体中文](README.zh-CN.md)**
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的 [Bark](https://github.com/Finb/Bark) 推送通知插件：**DSH Host 端**监听回合结束、等待回答、等待授权等事件，先让**当前默认模型**把内容精炼成适合手机的短正文，再通过 Bark Server 推送到 iPhone。通知完全在 Host 发送——浏览器关掉、页面刷新、电脑休眠都不影响推送。
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的 [Bark](https://github.com/Finb/Bark) 推送通知插件：**DSH Host 端**监听回合结束、等待回答、等待授权等事件，先让**当前默认模型**把内容精炼成适合手机的短正文，再通过 Bark Server 推送到 iPhone。通知完全在 Host 发送——关闭或刷新浏览器不影响推送；运行 Host 的电脑需要保持唤醒，DSH 持续运行且网络可用。
+
+本仓库是 [pc439527/dsh-notify-bark](https://github.com/pc439527/dsh-notify-bark) 的维护分支：上游修复（粘贴地址、推送取消、错误脱敏、设置写入排队、locale/icon 元数据）已合并，并与下面的标题/正文字数、模型精炼、工作区 `.env` 能力组合。
 
 - **Host 半端**（`src/index.ts` + `lib/*.js`）：session/event 监听 + 模型精炼 + Bark HTTP 发送 + 插件条目自带的 `Config` schema（volatile 字段经 `ctx.settings` 配置文档持久化并热生效）+ barkNotify Typert Remote（随共享 `/api` 通道提供）。
 - **浏览器半端**（`src/client/` + `lib/client.js`）：注册 settings.section 插槽，表单经挂载的 `barkNotify` Remote 命名空间读写 Host 配置；**Bark 地址永不下发到浏览器**，只显示脱敏状态（已配置：`••••••••3F82`）。
@@ -80,7 +82,7 @@ DSH_BARK_GROUP=Project Notifications
 或本地检出（先打包——profile 会记录指向 tarball 的 `file:` 依赖，所以请保留该文件）：
 
     pnpm install && pnpm run build && pnpm pack
-    dsh plugin --profile web add ./dsh-notify-bark-0.3.1.tgz
+    dsh plugin --profile web add ./dsh-notify-bark-0.4.0.tgz
 
 目录方式安装（`dsh plugin add /path/to/dsh-notify-bark`）会把检出目录链接进 profile；开发时 `pnpm install` 后可用，但链接副本会从自己的 `node_modules` 解析 `@deepseek-ai/*`，更接近发布安装的是打包后的 tarball。
 
@@ -93,18 +95,33 @@ DSH_BARK_GROUP=Project Notifications
 
 浏览器刷新设置页（齿轮 → Bark 通知）即可看到配置表单。
 
+### 配置通知
+
+1. 在 iPhone 上安装 [Bark](https://github.com/Finb/Bark)，复制基础推送地址（例如 `https://api.day.app/你的key`）。
+2. 打开 **设置 → Bark 通知**，启用通知，粘贴地址并保存。已保存的地址仅显示脱敏状态。
+3. 点击 **测试推送** 确认手机能收到通知，再选择需要的通知事件，调整通知内容和分组。
+
+设置页统一使用面板标题，只显示一次。全部配置项下方提供 **Bark 开源仓库 ↗** 链接，点击会在新标签页打开 [Bark 开源仓库](https://github.com/Finb/Bark)。
+
+### 安装后提示找不到模块
+
+旧版依赖声明曾把 Host 运行时必需的 `@deepseek-ai/schemastery` 和 `@deepseek-ai/dsh-typert-protocol` 误放在 `devDependencies` 中，可能导致本地开发正常、别人安装后 Host 导入失败。现已将它们移至 `dependencies`，由包管理器随插件安装，无需删除 schema 或改写 RPC。
+
+已安装旧 Git 修订的用户需要更新或重新安装包含本修复的修订；仅刷新页面不会补装依赖。如果仍然失败，请保留完整错误日志，并区分 `ERR_MODULE_NOT_FOUND`（模块解析失败）与 RPC 方法或服务不可用（需要核对宿主接口兼容性）。
+
 ## 安全与隐私
 
 - **无内置密钥**：`barkUrl` 默认值为空，由每个部署者自行在设置页填写自己的 Bark 地址（`https://api.day.app/你的key`）；本仓库不含任何真实凭据（测试仅用假 key `testkey`）。
 - **凭据不进浏览器**：`barkUrl` 在 schema 中声明为 `role('secret')`，Remote 读取只回传脱敏状态（已配置：`••••••••3F82`），日志只输出 `configured: true/false`。
 - **配置只存 Host**：写入 Host 端 profile 的 DSH 设置文档，不会上传到任何第三方；通知仅发送到你配置的 Bark 地址。
 - **精炼会发送什么**：一段受限的事件摘要（事件类型、工作区名、标题行/细节；授权与提问会带工具名和参数；只有“附带 AI 最后一段回复”开启时才带最新助手回复，且截断到 2000 字符）。它只发给**当前默认模型的服务方**，也就是会话本身已经在用的同一家服务；插件不新增服务、密钥或上传通道。
+- **地址栏支持粘贴 curl 示例**：可以直接粘贴 Bark 文档里的 `curl` 示例（如 `curl -X GET 'https://api.day.app/KEY/title/body?...'`）——插件会提取其中的 URL 并还原为基础地址；非 URL 文本会得到明确的错误提示，而不是晦涩的解析失败。
 
 ## 开发
 
-    pnpm install              # typescript / @types/node + DSH 0.2.1-rc.2 peer 类型（锁文件 pnpm-lock.yaml）
-    pnpm run typecheck        # 用已安装的 DSH 0.2.1-rc.2 包类型检查 Host 半端
-    pnpm run typecheck:client # 用 DSH 0.2.1-rc.2 client 包类型检查浏览器半端源码
+    pnpm install              # typescript / @types/node + DSH 0.2.2-rc.5 类型包（锁文件 pnpm-lock.yaml）
+    pnpm run typecheck        # 用已安装的 DSH 0.2.2-rc.5 包类型检查 Host 半端
+    pnpm run typecheck:client # 用 DSH 0.2.2-rc.5 client 包类型检查浏览器半端源码
     pnpm run build            # tsc 编译 Host 半端到 lib/；client bundle 直接维护在 lib/client.js
     pnpm test                 # node:test 单元 + 冒烟测试（发送 / 映射 / 字数 / 精炼 / .env / 去重 / 脱敏 / remote 契约 / client bundle）
 
@@ -133,8 +150,10 @@ DSH_BARK_GROUP=Project Notifications
 ## 设计要点
 
 - **通知走 Host**：`ctx.on('session/event')` 直接监听（与 dsh-im-bridge 同路径），浏览器只是配置面板。
-- **配置存 Host**：DSH 0.2.1 中插件条目本身就是它的设置命名空间，因此插件导出 `Config` schema，字段用 `volatile()`（稳定活引用，不重挂载），写入经 `ctx.settings` 落盘。插件通过 `configure({ auto: false })` 关闭自动生成的配置页，自行维护 `settings.section`；barkNotify Remote 保持读取脱敏、set 只写不回显。
-- **设置写入带版本栅栏**：set 方法从 `ctx.settings.describe()` 读取条目 revision 并传给 `ctx.settings.update()`，过期编辑器不会静默覆盖并发修改。
+- **配置存 Host**：DSH 0.2.2 中插件条目本身就是它的设置命名空间，因此插件导出 `Config` schema，字段用 `volatile()`（稳定活引用，不重挂载），写入经 `ctx.settings` 落盘。插件通过 `configure({ auto: false })` 关闭自动生成的配置页，自行维护 `settings.section`；barkNotify Remote 保持读取脱敏、set 只写不回显。
+- **设置写入串行化并带版本栅栏**：Host 会把 `update` 调用排队，从 `ctx.settings.describe({ redactSecrets: true })` 读取条目 revision 再传给 `ctx.settings.update()`，快速连续编辑不会触发 revision 冲突，过期编辑器也不会静默覆盖并发修改。
+- **推送可取消、错误已脱敏**：事件推送与测试推送都携带插件生命周期的 abort signal，卸载插件会取消在途请求；Bark 传输错误只暴露状态码或网络提示，不会把地址（设备码）或载荷写进日志。
+- **运行时依赖随包安装**：`@deepseek-ai/dsh-typert-protocol` 与 `@deepseek-ai/schemastery` 是生产依赖，安装后的插件才能解析它们；0.2.2 前端已把 client 包内联进模块表，所以那些仍是 devDependencies。
 - **凭据不进浏览器**：`barkUrl` 声明为 `role('secret')` 且 Remote 只回传脱敏状态（已配置：`••••••••3F82`）；日志只输出 `configured: true/false`。
 - **精炼走当前默认模型**：`ctx.get('llm')` + `ctx.agentDefaultModel.currentSelection()` 组成一次手写单发请求（不依赖 Agent / Session / 会话记录）；选该路由最低推理档位，总时限 8 秒，任何失败都退回确定性正文。
 - **每次推送读取工作区 `.env`**：生效目录来自 `ctx.workingDirectory`（回退 `session.header.cwd`）；只读 `DSH_BARK_ICON`/`BARK_ICON` 与 `DSH_BARK_GROUP`/`BARK_GROUP`，图标必须是可拉取的 `http(s)` URL，且不会记录任何值。
@@ -146,9 +165,14 @@ DSH_BARK_GROUP=Project Notifications
 - 架构模式参考（仅借鉴设计，未复制代码）：
   - **dsh-im-bridge**——session/event 监听路径（DeepSeek 内部插件，未公开）；
   - **dsh-codex-auth**——设置页经专用 RPC 读写 Host 配置的模式（DeepSeek 内部插件，未公开）。
+- 上游项目：[pc439527/dsh-notify-bark](https://github.com/pc439527/dsh-notify-bark)——本分支沿用其 MIT 许可并合并其修复。
 - 插件运行平台：[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（MIT）。
 - 推送服务：[Bark](https://github.com/Finb/Bark)（开源 iOS 推送服务）——本插件只向用户自行配置的 Bark 地址发送 HTTP 请求，不包含或分发 Bark 代码。
 
 ## 许可证
 
 [MIT](LICENSE)。按现状提供，无任何明示或暗示的担保；因使用本插件造成的任何损失由使用者自行承担。贡献者提交代码即视为同意以 MIT 许可授权。
+
+---
+
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)

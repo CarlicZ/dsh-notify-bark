@@ -9,7 +9,7 @@ export const NS = 'bark-notify'
 /** Simplified Chinese copy. */
 export const zh = {
   'nav': 'Bark 通知',
-  'title': 'Bark 通知',
+  'repository': 'Bark 开源仓库 ↗',
   'intro': 'DSH Host 在回合结束、等待回答、等待授权等事件发生时，通过 Bark Server 推送到 iPhone。浏览器关掉也不影响。',
   'loading': '加载中…',
   'loadError': '设置加载失败：{error}',
@@ -17,7 +17,7 @@ export const zh = {
   'masterHint': '关闭后不再发送任何推送。',
   'urlLabel': 'Bark 推送地址',
   'urlPlaceholder': 'https://api.day.app/xxxxxxxx',
-  'urlHint': '填写完整推送地址：官方 Bark 或自建 Bark Server 均可。地址不会回显，仅显示脱敏状态。',
+  'urlHint': '只填基础推送地址（如 https://api.day.app/xxxxxxxx），不要粘贴 curl 命令或带 /标题/内容 的 GET 链接。官方 Bark 或自建服务均可；地址不会回显，仅显示脱敏状态。',
   'urlConfigured': '已配置：{masked}',
   'urlUnconfigured': '未配置',
   'urlSave': '保存地址',
@@ -50,7 +50,7 @@ export const zh = {
 /** English copy. */
 export const en = {
   'nav': 'Bark notifications',
-  'title': 'Bark notifications',
+  'repository': 'Bark source on GitHub ↗',
   'intro': 'The DSH Host pushes to your iPhone through a Bark server when turns end, the agent waits for your answer, or an approval is requested — even with the browser closed.',
   'loading': 'Loading…',
   'loadError': 'Failed to load settings: {error}',
@@ -58,7 +58,7 @@ export const en = {
   'masterHint': 'When off, nothing is pushed.',
   'urlLabel': 'Bark push endpoint',
   'urlPlaceholder': 'https://api.day.app/xxxxxxxx',
-  'urlHint': 'Full endpoint URL — official Bark or a self-hosted server. The value is never shown back; only a masked status is.',
+  'urlHint': 'Base endpoint only (e.g. https://api.day.app/xxxxxxxx) — do NOT paste a curl command or a GET link with /title/body. Official Bark or a self-hosted server. The value is never shown back; only a masked status is.',
   'urlConfigured': 'Configured: {masked}',
   'urlUnconfigured': 'Not configured',
   'urlSave': 'Save endpoint',
